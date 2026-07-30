@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Loja Virtual</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .btn {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .btn:hover { background-color: var(--primary-dark); }
+    .btn-secondary { background-color: #64748b; }
+    .btn-secondary:hover { background-color: #475569; }
+    .btn-danger { background-color: #ef4444; }
+    .btn-danger:hover { background-color: #dc2626; }
+
+    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .card img { width: 100%; height: 180px; object-fit: cover; border-radius: 6px; margin-bottom: 0.75rem; }
+    .card h3 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+    .card .price { font-size: 1.25rem; font-weight: bold; color: #16a34a; margin-bottom: 0.5rem; }
+    .card .stock { font-size: 0.875rem; color: #64748b; margin-bottom: 1rem; }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: white;
+      padding: 2rem;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
+    .form-group input { width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; }
+
+    .cart-float {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: white;
+      padding: 1rem;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    
+    .pix-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 1rem;
+      border-radius: 6px;
+      margin-top: 1rem;
+      text-align: center;
+    }
+    .pix-key { font-family: monospace; font-weight: bold; background: #dcfce7; padding: 0.25rem 0.5rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🛍️ Minha Loja</h1>
+    <button class="btn btn-secondary" onclick="openAdminModal()">🔑 Painel do Administrador</button>
+  </header>
+
+  <div class="container">
+    <h2>Produtos Disponíveis</h2>
+    <br>
+    <div class="grid" id="products-grid"></div>
+  </div>
+
+  <div class="cart-float" onclick="openCartModal()">
+    🛒 Carrinho (<span id="cart-count">0</span>)
+  </div>
+
+  <div class="modal" id="cart-modal">
+    <div class="modal-content">
+      <h2>Seu Carrinho</h2>
+      <br>
+      <div id="cart-items"></div>
+      <hr style="margin: 1rem 0;">
+      <h3>Total: R$ <span id="cart-total">0.00</span></h3>
+      
+      <div class="pix-box">
+        <p><strong>Pagamento via Pix</strong></p>
+        <p style="margin-top: 0.5rem;">Chave Pix do Vendedor:</p>
+        <p class="pix-key" id="display-pix-key">Carregando...</p>
+        <small style="display:block; margin-top:0.5rem; color:#64748b;">Faça o Pix e envie o comprovante ao vendedor.</small>
+      </div>
+
+      <br>
+      <button class="btn" style="width: 100%;" onclick="finishOrder()">Finalizar Pedido</button>
+      <button class="btn btn-secondary" style="width: 100%; margin-top: 0.5rem;" onclick="closeCartModal()">Fechar</button>
+    </div>
+  </div>
+
+  <div class="modal" id="admin-modal">
+    <div class="modal-content">
+      <div id="admin-login-view">
+        <h2>Acesso do Administrador</h2>
+        <br>
+        <div class="form-group">
+          <label>Senha:</label>
+          <input type="password" id="admin-pass-input" placeholder="Senha padrão: 1234">
+        </div>
+        <button class="btn" onclick="loginAdmin()">Entrar</button>
+        <button class="btn btn-secondary" onclick="closeAdminModal()">Cancelar</button>
+      </div>
+
+      <div id="admin-panel-view" style="display: none;">
+        <h2>Painel do Administrador</h2>
+        <br>
+
+        <div class="form-group">
+          <label>Chave Pix da Loja:</label>
+          <input type="text" id="admin-pix-input">
+          <button class="btn" style="margin-top: 0.5rem;" onclick="updatePixKey()">Atualizar Chave Pix</button>
+        </div>
+
+        <hr style="margin: 1.5rem 0;">
+
+        <h3>Cadastrar Novo Produto</h3>
+        <br>
+        <div class="form-group">
+          <label>Nome do Produto:</label>
+          <input type="text" id="p-name">
+        </div>
+        <div class="form-group">
+          <label>Preço (R$):</label>
+          <input type="number" step="0.01" id="p-price">
+        </div>
+        <div class="form-group">
+          <label>Estoque Inicial:</label>
+          <input type="number" id="p-stock">
+        </div>
+        <div class="form-group">
+          <label>URL da Imagem:</label>
+          <input type="text" id="p-img" placeholder="https://via.placeholder.com/150">
+        </div>
+        <button class="btn" onclick="addProduct()">Adicionar Produto</button>
+
+        <hr style="margin: 1.5rem 0;">
+
+        <h3>Gerenciar Estoque</h3>
+        <br>
+        <div id="admin-products-list"></div>
+
+        <br>
+        <button class="btn btn-secondary" onclick="logoutAdmin()">Sair do Painel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASSWORD = "1234";
+    let products = JSON.parse(localStorage.getItem('store_products')) || [
+      { id: 1, name: "Camiseta Básica", price: 49.90, stock: 10, img: "https://via.placeholder.com/200" },
+      { id: 2, name: "Tênis Esportivo", price: 199.90, stock: 5, img: "https://via.placeholder.com/200" }
+    ];
+    let pixKey = localStorage.getItem('store_pix') || "seu-email-pix@exemplo.com";
+    let cart = [];
+
+    function saveState() {
+      localStorage.setItem('store_products', JSON.stringify(products));
+      localStorage.setItem('store_pix', pixKey);
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = '';
+
+      products.forEach(p => {
+        grid.innerHTML += `
+          <div class="card">
+            <img src="${p.img}" alt="${p.name}">
+            <h3>${p.name}</h3>
+            <div class="price">R$ ${p.price.toFixed(2)}</div>
+            <div class="stock">Estoque: ${p.stock} un.</div>
+            <button class="btn" ${p.stock <= 0 ? 'disabled style="background:#94a3b8;"' : ''} onclick="addToCart(${p.id})">
+              ${p.stock > 0 ? 'Adicionar ao Carrinho' : 'Esgotado'}
+            </button>
+          </div>
+        `;
+      });
+      document.getElementById('display-pix-key').innerText = pixKey;
+    }
+
+    function addToCart(id) {
+      const prod = products.find(p => p.id === id);
+      if (prod && prod.stock > 0) {
+        cart.push(prod);
+        renderCart();
+      }
+    }
+
+    function renderCart() {
+      document.getElementById('cart-count').innerText = cart.length;
+      const itemsDiv = document.getElementById('cart-items');
+      itemsDiv.innerHTML = '';
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        total += item.price;
+        itemsDiv.innerHTML += `
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+            <span>${item.name}</span>
+            <span>R$ ${item.price.toFixed(2)}</span>
+          </div>
+        `;
+      });
+
+      document.getElementById('cart-total').innerText = total.toFixed(2);
+    }
+
+    function openCartModal() { document.getElementById('cart-modal').classList.add('active'); }
+    function closeCartModal() { document.getElementById('cart-modal').classList.remove('active'); }
+
+    function finishOrder() {
+      if (cart.length === 0) return alert('Seu carrinho está vazio!');
+      
+      cart.forEach(item => {
+        const prod = products.find(p => p.id === item.id);
+        if (prod && prod.stock > 0) prod.stock--;
+      });
+
+      saveState();
+      cart = [];
+      renderCart();
+      renderProducts();
+      closeCartModal();
+      alert('Pedido realizado! Realize o pagamento via Pix utilizando a chave exibida.');
+    }
+
+    function openAdminModal() { document.getElementById('admin-modal').classList.add('active'); }
+    function closeAdminModal() { document.getElementById('admin-modal').classList.remove('active'); }
+
+    function loginAdmin() {
+      const pass = document.getElementById('admin-pass-input').value;
+      if (pass === ADMIN_PASSWORD) {
+        document.getElementById('admin-login-view').style.display = 'none';
+        document.getElementById('admin-panel-view').style.display = 'block';
+        document.getElementById('admin-pix-input').value = pixKey;
+        renderAdminProducts();
+      } else {
+        alert('Senha incorreta!');
+      }
+    }
+
+    function logoutAdmin() {
+      document.getElementById('admin-login-view').style.display = 'block';
+      document.getElementById('admin-panel-view').style.display = 'none';
+      document.getElementById('admin-pass-input').value = '';
+      closeAdminModal();
+    }
+
+    function updatePixKey() {
+      pixKey = document.getElementById('admin-pix-input').value;
+      saveState();
+      renderProducts();
+      alert('Chave Pix atualizada!');
+    }
+
+    function addProduct() {
+      const name = document.getElementById('p-name').value;
+      const price = parseFloat(document.getElementById('p-price').value);
+      const stock = parseInt(document.getElementById('p-stock').value);
+      const img = document.getElementById('p-img').value || 'https://via.placeholder.com/150';
+
+      if (!name || isNaN(price) || isNaN(stock)) return alert('Preencha os campos corretamente.');
+
+      products.push({ id: Date.now(), name, price, stock, img });
+      saveState();
+      renderProducts();
+      renderAdminProducts();
+
+      document.getElementById('p-name').value = '';
+      document.getElementById('p-price').value = '';
+      document.getElementById('p-stock').value = '';
+      document.getElementById('p-img').value = '';
+    }
+
+    function deleteProduct(id) {
+      products = products.filter(p => p.id !== id);
+      saveState();
+      renderProducts();
+      renderAdminProducts();
+    }
+
+    function renderAdminProducts() {
+      const list = document.getElementById('admin-products-list');
+      list.innerHTML = '';
+      products.forEach(p => {
+        list.innerHTML += `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; background:#f1f5f9; padding:0.5rem; border-radius:4px;">
+            <span>${p.name} (Estoque: ${p.stock})</span>
+            <button class="btn btn-danger" onclick="deleteProduct(${p.id})">Excluir</button>
+          </div>
+        `;
+      });
+    }
+
+    renderProducts();
+  </script>
+</body>
+</html>
